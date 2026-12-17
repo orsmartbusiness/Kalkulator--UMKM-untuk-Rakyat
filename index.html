@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator UMKM untuk Rakyat - Buku Kas & Penghitung Keuntungan</title>
+    <!-- Tailwind CSS untuk tampilan modern, bersih, dan responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js untuk grafik perkembangan keuntungan -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f6;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* Gaya khusus saat mencetak PDF / Printer */
+        @media print {
+            body { background-color: white !important; padding-bottom: 0 !important; }
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            .card-shadow { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+            main { padding: 0 !important; max-width: 100% !important; }
+            #tab-laporan { display: block !important; }
+        }
+
+        /* Animasi transisi halus */
+        .tab-content {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-8">
+
+    <!-- ==================== HEADER / NAVIGASI ATAS ==================== -->
+    <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-30 no-print">
+        <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="bukaTab('dashboard')">
+                <div class="bg-white text-emerald-700 p-2 rounded-xl font-extrabold text-xl shadow-sm">
+                    Rp
+                </div>
+                <div>
+                    <h1 id="headerNamaUsaha" class="font-bold text-lg md:text-xl leading-tight">Kalkulator UMKM untuk Rakyat</h1>
+                    <p id="headerPemilikUsaha" class="text-emerald-100 text-xs md:text-sm">Catatan Uang Masuk, Modal & Keuntungan</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <a href="https://chat.whatsapp.com/L7zy1R4ATe5AxzwzV4pEGF?s=cl&p=a&iam=2" target="_blank" rel="noopener noreferrer" class="bg-green-500 hover:bg-green-600 text-white text-xs md:text-sm px-3 py-2 rounded-xl font-bold transition shadow-sm flex items-center gap-1.5" title="Tanya jawab & konsultasi kendala aplikasi di Grup WhatsApp">
+                    <span>💬</span> <span class="hidden sm:inline">Grup Support</span>
+                </a>
+                <button type="button" onclick="muatDataContoh()" class="bg-emerald-800 hover:bg-emerald-900 text-emerald-100 text-xs md:text-sm px-3 py-2 rounded-xl font-medium transition border border-emerald-600" title="Isi data simulasi untuk mencoba aplikasi">
+                    ✨ Isi Data Contoh
+                </button>
+                <button type="button" onclick="bukaTab('profil')" class="bg-white/15 hover:bg-white/25 text-white text-xs md:text-sm px-3 py-2 rounded-xl font-semibold transition flex items-center gap-1.5">
+                    <span>⚙️</span> <span class="hidden sm:inline">Atur Usaha</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigasi Tab Desktop -->
+        <nav class="hidden md:block bg-emerald-800/60 border-t border-emerald-600/50">
+            <div class="max-w-5xl mx-auto px-4 flex gap-2 py-2">
+                <button type="button" onclick="bukaTab('dashboard')" id="nav-desk-dashboard" class="nav-btn-desk px-4 py-2 rounded-xl font-semibold text-sm transition bg-white text-emerald-800 shadow-sm">
+                    📊 Ringkasan & Grafik
+                </button>
+                <button type="button" onclick="bukaTab('catat')" id="nav-desk-catat" class="nav-btn-desk px-4 py-2 rounded-xl font-semibold text-sm transition text-emerald-100 hover:bg-emerald-700">
+                    ➕ Catat Uang Masuk / Keluar
+                </button>
+                <button type="button" onclick="bukaTab('riwayat')" id="nav-desk-riwayat" class="nav-btn-desk px-4 py-2 rounded-xl font-semibold text-sm transition text-emerald-100 hover:bg-emerald-700">
+                    📋 Riwayat Catatan
+                </button>
+                <button type="button" onclick="bukaTab('laporan')" id="nav-desk-laporan" class="nav-btn-desk px-4 py-2 rounded-xl font-semibold text-sm transition text-emerald-100 hover:bg-emerald-700">
+                    📄 Laporan & Cetak
+                </button>
+                <button type="button" onclick="bukaTab('profil')" id="nav-desk-profil" class="nav-btn-desk px-4 py-2 rounded-xl font-semibold text-sm transition text-emerald-100 hover:bg-emerald-700">
+                    🏪 Data & Modal Usaha
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Header Khusus Saat Dicetak (Print/PDF) -->
+    <div class="hidden print-only p-6 border-b-2 border-slate-800 mb-4">
+        <h1 class="text-2xl font-bold text-slate-900" id="printNamaUsaha">LAPORAN KEUANGAN USAHA</h1>
+        <p class="text-sm text-slate-600" id="printDetailUsaha">Pemilik: - | Jenis Usaha: -</p>
+        <p class="text-xs text-slate-500 mt-1" id="printTanggalCetak">Dicetak pada: -</p>
+    </div>
+
+    <!-- ==================== NOTIFIKASI PESAN (PENGGANTI ALERT) ==================== -->
+    <div id="toastNotifikasi" class="fixed top-20 right-4 left-4 md:left-auto md:w-96 z-50 transform transition-all duration-300 translate-y-[-150%] opacity-0 pointer-events-none no-print">
+        <div id="toastBox" class="bg-slate-800 text-white px-4 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-slate-700">
+            <span id="toastIcon" class="text-xl">✅</span>
+            <p id="toastPesan" class="text-sm font-medium leading-snug">Berhasil disimpan!</p>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL KONFIRMASI KUSTOM (PENGGANTI CONFIRM) ==================== -->
+    <div id="modalKonfirmasi" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-[fadeIn_0.2s_ease-out]">
+            <div class="flex items-center gap-3 mb-3">
+                <div id="modalIcon" class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xl font-bold">⚠️</div>
+                <h3 id="modalJudul" class="text-lg font-bold text-slate-800">Konfirmasi Tindakan</h3>
+            </div>
+            <p id="modalPesan" class="text-sm text-slate-600 leading-relaxed mb-6">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="tutupModalKonfirmasi()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+                    Batal
+                </button>
+                <button type="button" id="btnKonfirmasiYa" class="px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-sm">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== KONTEN UTAMA ==================== -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+
+        <!-- ==================== TAB 1: DASHBOARD RINGKASAN ==================== -->
+        <section id="tab-dashboard" class="tab-content space-y-6">
+            
+            <!-- Tombol Cepat Aksi Utama (Ramah HP & Orang Awam) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 no-print">
+                <button type="button" onclick="bukaTab('catat', 'penjualan')" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white p-4 rounded-2xl shadow-md flex items-center justify-between transition group">
+                    <div class="text-left">
+                        <span class="block text-xs uppercase tracking-wider text-emerald-100 font-semibold">Uang Masuk</span>
+                        <span class="text-lg md:text-xl font-bold">+ Catat Penjualan</span>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-xl text-2xl group-hover:scale-110 transition">💰</div>
+                </button>
+
+                <button type="button" onclick="bukaTab('catat', 'pengeluaran')" class="bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white p-4 rounded-2xl shadow-md flex items-center justify-between transition group">
+                    <div class="text-left">
+                        <span class="block text-xs uppercase tracking-wider text-amber-100 font-semibold">Uang Keluar</span>
+                        <span class="text-lg md:text-xl font-bold">- Catat Belanja & Biaya</span>
+                    </div>
+                    <div class="bg-white/20 p-3 rounded-xl text-2xl group-hover:scale-110 transition">🛒</div>
+                </button>
+            </div>
+
+            <!-- Kartu Ringkasan 6 Angka Penting Usaha -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-lg font-bold text-slate-800">Kondisi Keuangan Usaha Anda</h2>
+                    <span class="text-xs bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-medium" id="labelHariIni">Hari Ini</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- 1. Total Omzet Hari Ini -->
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 card-shadow">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-sm font-semibold text-slate-500">Omzet Hari Ini</span>
+                            <span class="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-md font-medium">Uang Masuk</span>
+                        </div>
+                        <p id="dashOmzetHariIni" class="text-2xl font-extrabold text-blue-700 mt-1">Rp 0</p>
+                        <p class="text-xs text-slate-500 mt-2">Total uang penjualan yang masuk khusus hari ini.</p>
+                    </div>
+
+                    <!-- 2. Total Keuntungan Bersih (Keseluruhan) -->
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border-2 border-emerald-500/40 card-shadow relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-sm font-semibold text-slate-600">Keuntungan Bersih</span>
+                            <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md font-bold">Laba Usaha</span>
+                        </div>
+                        <p id="dashKeuntunganBersih" class="text-2xl font-extrabold text-emerald-600 mt-1">Rp 0</p>
+                        <p class="text-xs text-slate-500 mt-2">Omzet dikurangi modal barang terjual & biaya operasional.</p>
+                    </div>
+
+                    <!-- 3. Saldo Kas Saat Ini -->
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 card-shadow">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-sm font-semibold text-slate-500">Sisa Uang Kas</span>
+                            <span class="text-xs bg-purple-50 text-purple-700 px-2 py-0.5 rounded-md font-medium">Uang Tunai</span>
+                        </div>
+                        <p id="dashSaldoKas" class="text-2xl font-extrabold text-slate-800 mt-1">Rp 0</p>
+                        <p class="text-xs text-slate-500 mt-2">Modal awal + semua penjualan - semua belanja & biaya.</p>
+                    </div>
+
+                    <!-- 4. Total Seluruh Omzet -->
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 card-shadow">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-sm font-semibold text-slate-500">Total Semua Penjualan</span>
+                            <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-medium">Omzet Total</span>
+                        </div>
+                        <p id="dashTotalOmzet" class="text-xl font-bold text-slate-800 mt-1">Rp 0</p>
+                        <p class="text-xs text-slate-500 mt-2">Seluruh hasil jualan sejak usaha dicatat.</p>
+                    </div>
+
+                    <!-- 5. Total Pengeluaran (Belanja Barang + Biaya Operasional) -->
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 card-shadow">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-sm font-semibold text-slate-500">Total Uang Keluar</span>
+                            <span class="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-md font-medium">Belanja & Biaya</span>
+                        </div>
+                        <p id="dashTotalPengeluaran" class="text-xl font-bold text-amber-700 mt-1">Rp 0</p>
+                        <p class="text-xs text-slate-500 mt-2">Total belanja dagangan, bahan baku, listrik, transport, dll.</p>
+                    </div>
+
+                    <!-- 6. Modal Awal Usaha -->
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 card-shadow">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-sm font-semibold text-slate-500">Modal Awal Usaha</span>
+                            <button type="button" onclick="bukaTab('profil')" class="text-xs text-emerald-700 underline font-medium no-print">Ubah Modal</button>
+                        </div>
+                        <p id="dashModalAwal" class="text-xl font-bold text-slate-800 mt-1">Rp 0</p>
+                        <p class="text-xs text-slate-500 mt-2">Modal awal tidak dianggap biaya agar untung akurat.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kotak Penjelasan Sederhana (Kalkulator Keuntungan Otomatis) -->
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5">
+                <h3 class="font-bold text-emerald-900 text-base mb-2 flex items-center gap-2">
+                    <span>💡</span> Rincian Cara Hitung Keuntungan Anda:
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+                    <div class="bg-white p-3 rounded-xl border border-emerald-100">
+                        <span class="text-xs text-slate-500 block">1. Total Uang Penjualan (Omzet)</span>
+                        <strong id="rincianOmzet" class="text-base text-slate-800">Rp 0</strong>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border border-emerald-100">
+                        <span class="text-xs text-slate-500 block">2. Modal Barang / Bahan (HPP)</span>
+                        <strong id="rincianHPP" class="text-base text-amber-700">- Rp 0</strong>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border border-emerald-100">
+                        <span class="text-xs text-slate-500 block">3. Biaya Operasional (Listrik/Dll)</span>
+                        <strong id="rincianOperasional" class="text-base text-rose-700">- Rp 0</strong>
+                    </div>
+                    <div class="bg-emerald-700 text-white p-3 rounded-xl">
+                        <span class="text-xs text-emerald-100 block">4. Keuntungan Bersih Anda</span>
+                        <strong id="rincianLaba" class="text-base font-extrabold">Rp 0</strong>
+                    </div>
+                </div>
+                <p id="pesanStatusKeuntungan" class="text-xs md:text-sm text-emerald-800 mt-3 font-medium">
+                    Catat penjualan dan biaya usaha Anda untuk melihat status keuntungan secara otomatis.
+                </p>
+            </div>
+
+            <!-- Grafik Perkembangan Keuntungan -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 card-shadow">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-base md:text-lg">Grafik Perkembangan Penjualan & Keuntungan</h3>
+                        <p class="text-xs text-slate-500">Pantau naik-turunnya hasil usaha Anda 7 hari terakhir</p>
+                    </div>
+                </div>
+                <div class="relative h-64 w-full">
+                    <canvas id="grafikKeuntungan"></canvas>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ==================== TAB 2: INPUT PENJUALAN & PENGELUARAN ==================== -->
+        <section id="tab-catat" class="tab-content hidden space-y-6">
+            
+            <!-- Pilihan Jenis Catatan -->
+            <div class="bg-white p-2 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-2 gap-2 max-w-lg mx-auto">
+                <button type="button" onclick="pilihFormCatat('penjualan')" id="btnSubPenjualan" class="py-3 px-4 rounded-xl font-bold text-sm md:text-base transition bg-emerald-600 text-white shadow-sm">
+                    💰 Catat Penjualan
+                </button>
+                <button type="button" onclick="pilihFormCatat('pengeluaran')" id="btnSubPengeluaran" class="py-3 px-4 rounded-xl font-bold text-sm md:text-base transition text-slate-600 hover:bg-slate-100">
+                    🛒 Catat Belanja & Biaya
+                </button>
+            </div>
+
+            <!-- FORM A: INPUT PENJUALAN -->
+            <div id="formContainerPenjualan" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-2xl mx-auto">
+                <div class="border-b border-slate-100 pb-4 mb-5">
+                    <h2 class="text-xl font-bold text-emerald-800" id="judulFormPenjualan">Catat Barang / Dagangan Terjual</h2>
+                    <p class="text-sm text-slate-500 mt-1">Masukkan barang yang laku terjual. Total uang akan dihitung otomatis.</p>
+                </div>
+
+                <form id="formPenjualan" onsubmit="simpanPenjualan(event)" class="space-y-4">
+                    <input type="hidden" id="editIdPenjualan" value="">
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">Tanggal Transaksi *</label>
+                        <input type="date" id="jualTanggal" required class="w-full p-3.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none bg-slate-50">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">Nama Produk / Dagangan *</label>
+                        <input type="text" id="jualNamaProduk" placeholder="Contoh: Gorengan Tahu, Beras 5kg, Es Teh Manis" required class="w-full p-3.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">Jumlah Terjual (Pcs/Kg/Porsi) *</label>
+                            <input type="number" id="jualJumlah" min="0.1" step="any" placeholder="Contoh: 10" required oninput="hitungPreviewPenjualan()" class="w-full p-3.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">Harga Jual per Barang (Rp) *</label>
+                            <input type="number" id="jualHargaSatuan" min="1" step="any" placeholder="Contoh: 2000" required oninput="hitungPreviewPenjualan()" class="w-full p-3.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Opsional: Modal per barang agar perhitungan HPP sangat akurat -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <label class="block text-sm font-bold text-slate-700 mb-1">
+                            Modal Beli / Modal Buat per Barang (Rp) <span class="text-xs font-normal text-slate-500">(Opsional)</span>
+                        </label>
+                        <input type="number" id="jualModalSatuan" min="0" step="any" placeholder="Contoh: 1200 (Kosongkan jika sudah dicatat di belanja bahan)" oninput="hitungPreviewPenjualan()" class="w-full p-3 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2">
+                            ⚠️ <strong>Penting (Agar Tidak Hitung Ganda):</strong> Jika Anda sudah mencatat belanja kulakan/bahan baku di menu <em>Catat Belanja & Biaya</em>, <strong>kosongkan kolom ini</strong>.
+                        </p>
+                    </div>
+
+                    <!-- Kotak Preview Otomatis -->
+                    <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-semibold text-emerald-700 uppercase">Total Uang Penjualan:</span>
+                            <p id="previewTotalJual" class="text-2xl font-extrabold text-emerald-800">Rp 0</p>
+                        </div>
+                        <div id="previewLabaBox" class="hidden sm:text-right">
+                            <span class="text-xs font-semibold text-emerald-700 uppercase">Perkiraan Untung:</span>
+                            <p id="previewLabaJual" class="text-lg font-bold text-emerald-700">Rp 0</p>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 pt-2">
+                        <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 px-6 rounded-xl text-base shadow-md transition">
+                            💾 Simpan Penjualan
+                        </button>
+                        <button type="button" id="btnBatalEditJual" onclick="resetFormPenjualan()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-4 px-5 rounded-xl text-base transition">
+                            Batal
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- FORM B: INPUT MODAL BELANJA & BIAYA OPERASIONAL -->
+            <div id="formContainerPengeluaran" class="hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-2xl mx-auto">
+                <div class="border-b border-slate-100 pb-4 mb-5">
+                    <h2 class="text-xl font-bold text-amber-800" id="judulFormPengeluaran">Catat Belanja Barang & Biaya Usaha</h2>
+                    <p class="text-sm text-slate-500 mt-1">Catat semua uang keluar untuk kulakan barang dagangan, bahan baku, maupun biaya rutin.</p>
+                </div>
+
+                <form id="formPengeluaran" onsubmit="simpanPengeluaran(event)" class="space-y-4">
+                    <input type="hidden" id="editIdPengeluaran" value="">
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">Tanggal Pengeluaran *</label>
+                        <input type="date" id="keluarTanggal" required class="w-full p-3.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none bg-slate-50">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">Jenis Pengeluaran *</label>
+                        <select id="keluarKategori" required onchange="tampilkanKeteranganKategori()" class="w-full p-3.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none bg-white font-medium">
+                            <option value="Belanja Barang Dagangan">1. Belanja Barang Dagangan (Kulakan)</option>
+                            <option value="Biaya Bahan Baku">2. Biaya Bahan Baku (Tepung, Minyak, Sayur, Kain, dll)</option>
+                            <option value="Biaya Transportasi">3. Biaya Transportasi / Bensin / Ongkir</option>
+                            <option value="Biaya Listrik & Air">4. Biaya Listrik, Air & Gas</option>
+                            <option value="Biaya Sewa">5. Biaya Sewa Tempat / Lapak / Kios</option>
+                            <option value="Biaya Operasional Lainnya">6. Biaya Operasional Lainnya (Plastik, Kemasan, Pulsa, dll)</option>
+                        </select>
+                        <p id="infoKategoriKeluar" class="text-xs text-amber-800 bg-amber-50 p-2.5 rounded-lg mt-2 border border-amber-200">
+                            ℹ️ <strong>Belanja Barang Dagangan:</strong> Dihitung sebagai modal pokok barang yang dijual.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">Keterangan / Nama Pengeluaran *</label>
+                        <input type="text" id="keluarKeterangan" placeholder="Contoh: Beli minyak goreng 2 jerigen, Bayar token listrik" required class="w-full p-3.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">Jumlah Uang Dikeluarkan (Rp) *</label>
+                        <input type="number" id="keluarNominal" min="1" step="any" placeholder="Contoh: 50000" required class="w-full p-3.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none font-bold text-lg">
+                    </div>
+
+                    <div class="flex gap-3 pt-2">
+                        <button type="submit" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-4 px-6 rounded-xl text-base shadow-md transition">
+                            💾 Simpan Pengeluaran
+                        </button>
+                        <button type="button" id="btnBatalEditKeluar" onclick="resetFormPengeluaran()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-4 px-5 rounded-xl text-base transition">
+                            Batal
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </section>
+
+        <!-- ==================== TAB 3: RIWAYAT TRANSAKSI ==================== -->
+        <section id="tab-riwayat" class="tab-content hidden space-y-5">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">Riwayat Catatan Keuangan</h2>
+                        <p class="text-sm text-slate-500">Semua catatan penjualan dan pengeluaran tersimpan otomatis di perangkat ini.</p>
+                    </div>
+                    
+                    <!-- Filter Jenis Transaksi -->
+                    <div class="flex flex-wrap gap-2">
+                        <select id="filterJenisRiwayat" onchange="renderRiwayat()" class="p-2.5 text-sm border border-slate-300 rounded-xl bg-slate-50 font-medium outline-none">
+                            <option value="semua">Semua Catatan</option>
+                            <option value="penjualan">Hanya Penjualan (Masuk)</option>
+                            <option value="pengeluaran">Hanya Belanja & Biaya (Keluar)</option>
+                        </select>
+                        <input type="text" id="cariRiwayat" oninput="renderRiwayat()" placeholder="Cari nama barang..." class="p-2.5 text-sm border border-slate-300 rounded-xl outline-none w-44 sm:w-52">
+                    </div>
+                </div>
+
+                <!-- Daftar Riwayat -->
+                <div id="daftarRiwayatContainer" class="space-y-3">
+                    <!-- Diisi lewat JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: LAPORAN KEUANGAN & EKSPOR ==================== -->
+        <section id="tab-laporan" class="tab-content hidden space-y-6">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 card-shadow">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-5 no-print">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">Laporan Keuangan Usaha</h2>
+                        <p class="text-sm text-slate-500">Pilih rentang waktu laporan untuk melihat rekapitulasi dan mencetak.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="unduhCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 shadow-sm transition">
+                            <span>📊</span> Unduh Excel (CSV)
+                        </button>
+                        <button type="button" onclick="cetakLaporan()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 shadow-sm transition">
+                            <span>🖨️</span> Cetak / Simpan PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pilihan Periode Laporan -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-6 no-print">
+                    <button type="button" onclick="ubahPeriodeLaporan('harian')" id="btnLap-harian" class="btn-periode py-2.5 px-3 rounded-xl font-bold text-sm border transition bg-emerald-600 text-white border-emerald-600">
+                        Hari Ini
+                    </button>
+                    <button type="button" onclick="ubahPeriodeLaporan('mingguan')" id="btnLap-mingguan" class="btn-periode py-2.5 px-3 rounded-xl font-bold text-sm border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
+                        7 Hari Terakhir
+                    </button>
+                    <button type="button" onclick="ubahPeriodeLaporan('bulanan')" id="btnLap-bulanan" class="btn-periode py-2.5 px-3 rounded-xl font-bold text-sm border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
+                        Bulan Ini
+                    </button>
+                    <button type="button" onclick="ubahPeriodeLaporan('tahunan')" id="btnLap-tahunan" class="btn-periode py-2.5 px-3 rounded-xl font-bold text-sm border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
+                        Tahun Ini
+                    </button>
+                    <button type="button" onclick="ubahPeriodeLaporan('semua')" id="btnLap-semua" class="btn-periode col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl font-bold text-sm border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
+                        Semua Waktu
+                    </button>
+                </div>
+
+                <!-- Judul Periode Aktif -->
+                <div class="mb-4 flex items-center justify-between">
+                    <h3 id="judulPeriodeLaporan" class="text-base font-bold text-emerald-800">Laporan Harian (Hari Ini)</h3>
+                    <span id="rentangTanggalLaporan" class="text-xs text-slate-500 font-medium"></span>
+                </div>
+
+                <!-- Ringkasan Angka Laporan -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+                    <div class="bg-blue-50/70 border border-blue-200 p-4 rounded-xl">
+                        <span class="text-xs font-semibold text-blue-800 block">Total Omzet (Penjualan)</span>
+                        <strong id="lapOmzet" class="text-xl font-extrabold text-blue-900">Rp 0</strong>
+                    </div>
+                    <div class="bg-amber-50/70 border border-amber-200 p-4 rounded-xl">
+                        <span class="text-xs font-semibold text-amber-800 block">Modal Barang / Bahan Baku</span>
+                        <strong id="lapModalBarang" class="text-xl font-extrabold text-amber-900">Rp 0</strong>
+                    </div>
+                    <div class="bg-rose-50/70 border border-rose-200 p-4 rounded-xl">
+                        <span class="text-xs font-semibold text-rose-800 block">Biaya Operasional Usaha</span>
+                        <strong id="lapOperasional" class="text-xl font-extrabold text-rose-900">Rp 0</strong>
+                    </div>
+                    <div class="bg-emerald-50 border-2 border-emerald-400 p-4 rounded-xl">
+                        <span class="text-xs font-bold text-emerald-800 block">Keuntungan Bersih Periode Ini</span>
+                        <strong id="lapLabaBersih" class="text-xl font-extrabold text-emerald-700">Rp 0</strong>
+                    </div>
+                </div>
+
+                <!-- Tabel Rincian Transaksi Pada Laporan -->
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                                <th class="py-3 px-4 font-bold">Tanggal</th>
+                                <th class="py-3 px-4 font-bold">Jenis</th>
+                                <th class="py-3 px-4 font-bold">Keterangan / Nama Barang</th>
+                                <th class="py-3 px-4 font-bold text-right">Uang Masuk</th>
+                                <th class="py-3 px-4 font-bold text-right">Uang Keluar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelLaporanBody" class="divide-y divide-slate-200">
+                            <!-- Diisi lewat JavaScript -->
+                        </tbody>
+                        <tfoot class="bg-slate-50 font-bold text-slate-800 border-t-2 border-slate-300">
+                            <tr>
+                                <td colspan="3" class="py-3 px-4 text-right">TOTAL PERIODE INI:</td>
+                                <td id="tabelTotalMasuk" class="py-3 px-4 text-right text-emerald-700">Rp 0</td>
+                                <td id="tabelTotalKeluar" class="py-3 px-4 text-right text-amber-700">Rp 0</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: PROFIL & MODAL USAHA ==================== -->
+        <section id="tab-profil" class="tab-content hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 max-w-2xl mx-auto">
+                <div class="border-b border-slate-100 pb-4 mb-5">
+                    <h2 class="text-xl font-bold text-slate-800">Pengaturan Identitas & Modal Awal Usaha</h2>
+                    <p class="text-sm text-slate-500 mt-1">Informasi ini akan tampil di bagian atas aplikasi dan pada header laporan cetak.</p>
+                </div>
+
+                <form onsubmit="simpanProfilUsaha(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">Nama Usaha / Toko / Warung *</label>
+                        <input type="text" id="profilNamaUsaha" placeholder="Contoh: Warung Makan Barokah, Toko Kelontong Jaya" required class="w-full p-3.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">Nama Pemilik Usaha</label>
+                            <input type="text" id="profilPemilik" placeholder="Contoh: Ibu Siti / Pak Budi" class="w-full p-3.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">Jenis Usaha</label>
+                            <input type="text" id="profilJenisUsaha" placeholder="Contoh: Kuliner, Sembako, Jasa" class="w-full p-3.5 text-base border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="bg-emerald-50/80 p-4 rounded-xl border border-emerald-200">
+                        <label class="block text-sm font-bold text-emerald-900 mb-1.5">Modal Awal Kas Usaha (Rp)</label>
+                        <input type="number" id="profilModalAwal" min="0" step="any" placeholder="Contoh: 1000000" class="w-full p-3.5 text-lg font-bold border border-emerald-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                        <p class="text-xs text-emerald-800 mt-2">
+                            💡 Masukkan uang tunai awal yang Anda siapkan untuk memulai usaha. Uang ini akan menambah <strong>Sisa Uang Kas</strong>, tetapi <strong>tidak mengurangi perhitungan laba bersih</strong>.
+                        </p>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 px-6 rounded-xl text-base shadow-md transition">
+                            💾 Simpan Pengaturan Usaha
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Zona Cadangkan & Reset Data -->
+                <div class="mt-8 pt-6 border-t border-slate-200 space-y-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-700 uppercase tracking-wider">Cadangkan & Pulihkan Data (Backup/Restore)</h3>
+                        <p class="text-xs text-slate-500 mt-1">Data tersimpan di browser perangkat ini. Lakukan <strong>Cadangkan Data</strong> secara rutin agar catatan aman jika ganti HP atau hapus cache.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <button type="button" onclick="unduhBackupJSON()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition shadow-sm flex items-center gap-1.5">
+                            <span>💾</span> Unduh Cadangan Data (.json)
+                        </button>
+                        <label class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-4 py-2.5 rounded-xl text-sm font-bold transition cursor-pointer flex items-center gap-1.5">
+                            <span>📂</span> Pulihkan Data (.json)
+                            <input type="file" id="inputRestoreJSON" accept=".json" onchange="pulihkanBackupJSON(event)" class="hidden">
+                        </label>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 flex flex-wrap gap-3">
+                        <button type="button" onclick="muatDataContoh()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2.5 rounded-xl text-sm font-semibold transition">
+                            ✨ Isi Data Simulasi Contoh
+                        </button>
+                        <button type="button" onclick="konfirmasiResetSemuaData()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-4 py-2.5 rounded-xl text-sm font-semibold transition">
+                            🗑️ Hapus Semua Data & Mulai Dari Nol
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== NAVIGASI BAWAH (MOBILE / HP) ==================== -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] z-30 no-print">
+        <div class="grid grid-cols-5 py-1.5">
+            <button type="button" onclick="bukaTab('dashboard')" id="nav-mob-dashboard" class="nav-btn-mob flex flex-col items-center justify-center py-1 text-emerald-700 font-bold">
+                <span class="text-xl">📊</span>
+                <span class="text-[11px] mt-0.5">Ringkasan</span>
+            </button>
+            <button type="button" onclick="bukaTab('catat')" id="nav-mob-catat" class="nav-btn-mob flex flex-col items-center justify-center py-1 text-slate-500">
+                <span class="text-xl">➕</span>
+                <span class="text-[11px] mt-0.5">Catat</span>
+            </button>
+            <button type="button" onclick="bukaTab('riwayat')" id="nav-mob-riwayat" class="nav-btn-mob flex flex-col items-center justify-center py-1 text-slate-500">
+                <span class="text-xl">📋</span>
+                <span class="text-[11px] mt-0.5">Riwayat</span>
+            </button>
+            <button type="button" onclick="bukaTab('laporan')" id="nav-mob-laporan" class="nav-btn-mob flex flex-col items-center justify-center py-1 text-slate-500">
+                <span class="text-xl">📄</span>
+                <span class="text-[11px] mt-0.5">Laporan</span>
+            </button>
+            <button type="button" onclick="bukaTab('profil')" id="nav-mob-profil" class="nav-btn-mob flex flex-col items-center justify-center py-1 text-slate-500">
+                <span class="text-xl">🏪</span>
+                <span class="text-[11px] mt-0.5">Usaha</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== LOGIKA JAVASCRIPT LENGKAP ==================== -->
+    <script>
+        // Kunci penyimpanan lokal (localStorage)
+        const STORAGE_KEY_PROFIL = 'umkm_rakyat_profil_v1';
+        const STORAGE_KEY_TRANSAKSI = 'umkm_rakyat_transaksi_v1';
+
+        // State global aplikasi
+        let profilUsaha = {
+            namaUsaha: 'Kalkulator UMKM untuk Rakyat',
+            pemilik: 'Pelaku UMKM Mandiri',
+            jenisUsaha: 'Usaha Dagang / Jasa',
+            modalAwal: 0
+        };
+
+        let daftarTransaksi = [];
+        let periodeLaporanAktif = 'harian';
+        let chartInstance = null;
+        let aksiKonfirmasiCallback = null;
+
+        // ==================== UTILITAS TANGGAL & FORMAT RUPIAH ====================
+        function dapatkanTanggalHariIniISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset();
+            const localDate = new Date(now.getTime() - (offset * 60 * 1000));
+            return localDate.toISOString().split('T')[0];
+        }
+
+        function formatRupiah(angka) {
+            const nilai = Number(angka) || 0;
+            const negatif = nilai < 0;
+            const absolut = Math.abs(Math.round(nilai));
+            const formatted = absolut.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+            return (negatif ? '-Rp ' : 'Rp ') + formatted;
+        }
+
+        function formatTanggalIndo(isoDate) {
+            if (!isoDate) return '-';
+            const bulanIndo = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const bagian = isoDate.split('-');
+            if (bagian.length !== 3) return isoDate;
+            return `${parseInt(bagian[2], 10)} ${bulanIndo[parseInt(bagian[1], 10) - 1]} ${bagian[0]}`;
+        }
+
+        // ==================== NOTIFIKASI TOAST & MODAL KONFIRMASI ====================
+        let toastTimer = null;
+        function tampilkanNotifikasi(pesan, tipe = 'sukses') {
+            const toast = document.getElementById('toastNotifikasi');
+            const toastBox = document.getElementById('toastBox');
+            const toastIcon = document.getElementById('toastIcon');
+            const toastPesan = document.getElementById('toastPesan');
+
+            toastPesan.textContent = pesan;
+            if (tipe === 'sukses') {
+                toastBox.className = 'bg-emerald-800 text-white px-4 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-emerald-600';
+                toastIcon.textContent = '✅';
+            } else if (tipe === 'peringatan') {
+                toastBox.className = 'bg-amber-800 text-white px-4 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-amber-600';
+                toastIcon.textContent = '⚠️';
+            } else {
+                toastBox.className = 'bg-rose-800 text-white px-4 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 border border-rose-600';
+                toastIcon.textContent = '🗑️';
+            }
+
+            toast.classList.remove('translate-y-[-150%]', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-[-150%]', 'opacity-0');
+            }, 3200);
+        }
+
+        function bukaModalKonfirmasi(judul, pesan, callback, warnaTombol = 'bg-rose-600 hover:bg-rose-700') {
+            document.getElementById('modalJudul').textContent = judul;
+            document.getElementById('modalPesan').textContent = pesan;
+            const btnYa = document.getElementById('btnKonfirmasiYa');
+            btnYa.className = `px-4 py-2.5 rounded-xl text-sm font-bold text-white transition shadow-sm ${warnaTombol}`;
+            aksiKonfirmasiCallback = callback;
+
+            const modal = document.getElementById('modalKonfirmasi');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function tutupModalKonfirmasi() {
+            const modal = document.getElementById('modalKonfirmasi');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            aksiKonfirmasiCallback = null;
+        }
+
+        document.getElementById('btnKonfirmasiYa').addEventListener('click', () => {
+            if (typeof aksiKonfirmasiCallback === 'function') {
+                aksiKonfirmasiCallback();
+            }
+            tutupModalKonfirmasi();
+        });
+
+        // ==================== PENYIMPANAN LOCALSTORAGE ====================
+        function muatDataDariStorage() {
+            try {
+                const savedProfil = localStorage.getItem(STORAGE_KEY_PROFIL);
+                if (savedProfil) {
+                    profilUsaha = { ...profilUsaha, ...JSON.parse(savedProfil) };
+                }
+
+                const savedTransaksi = localStorage.getItem(STORAGE_KEY_TRANSAKSI);
+                if (savedTransaksi) {
+                    daftarTransaksi = JSON.parse(savedTransaksi);
+                }
+            } catch (err) {
+                console.error('Gagal memuat data:', err);
+            }
+        }
+
+        function simpanDataKeStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_PROFIL, JSON.stringify(profilUsaha));
+                localStorage.setItem(STORAGE_KEY_TRANSAKSI, JSON.stringify(daftarTransaksi));
+            } catch (err) {
+                console.error('Gagal menyimpan data:', err);
+                tampilkanNotifikasi('Gagal menyimpan data ke memori browser.', 'peringatan');
+            }
+        }
+
+        // ==================== NAVIGASI TAB ====================
+        function bukaTab(namaTab, subForm = null) {
+            // Sembunyikan semua section tab
+            document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+            const targetSec = document.getElementById(`tab-${namaTab}`);
+            if (targetSec) targetSec.classList.remove('hidden');
+
+            // Update status tombol navigasi Desktop
+            document.querySelectorAll('.nav-btn-desk').forEach(btn => {
+                btn.className = 'nav-btn-desk px-4 py-2 rounded-xl font-semibold text-sm transition text-emerald-100 hover:bg-emerald-700';
+            });
+            const activeDesk = document.getElementById(`nav-desk-${namaTab}`);
+            if (activeDesk) {
+                activeDesk.className = 'nav-btn-desk px-4 py-2 rounded-xl font-semibold text-sm transition bg-white text-emerald-800 shadow-sm';
+            }
+
+            // Update status tombol navigasi Mobile
+            document.querySelectorAll('.nav-btn-mob').forEach(btn => {
+                btn.className = 'nav-btn-mob flex flex-col items-center justify-center py-1 text-slate-500';
+            });
+            const activeMob = document.getElementById(`nav-mob-${namaTab}`);
+            if (activeMob) {
+                activeMob.className = 'nav-btn-mob flex flex-col items-center justify-center py-1 text-emerald-700 font-bold';
+            }
+
+            // Logika khusus per tab
+            if (namaTab === 'catat' && subForm) {
+                pilihFormCatat(subForm);
+            } else if (namaTab === 'dashboard') {
+                perbaruiDashboard();
+            } else if (namaTab === 'riwayat') {
+                renderRiwayat();
+            } else if (namaTab === 'laporan') {
+                renderLaporan();
+            } else if (namaTab === 'profil') {
+                isiFormProfil();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function pilihFormCatat(jenis) {
+            const btnJual = document.getElementById('btnSubPenjualan');
+            const btnKeluar = document.getElementById('btnSubPengeluaran');
+            const formJual = document.getElementById('formContainerPenjualan');
+            const formKeluar = document.getElementById('formContainerPengeluaran');
+
+            if (jenis === 'penjualan') {
+                btnJual.className = 'py-3 px-4 rounded-xl font-bold text-sm md:text-base transition bg-emerald-600 text-white shadow-sm';
+                btnKeluar.className = 'py-3 px-4 rounded-xl font-bold text-sm md:text-base transition text-slate-600 hover:bg-slate-100';
+                formJual.classList.remove('hidden');
+                formKeluar.classList.add('hidden');
+            } else {
+                btnKeluar.className = 'py-3 px-4 rounded-xl font-bold text-sm md:text-base transition bg-amber-600 text-white shadow-sm';
+                btnJual.className = 'py-3 px-4 rounded-xl font-bold text-sm md:text-base transition text-slate-600 hover:bg-slate-100';
+                formKeluar.classList.remove('hidden');
+                formJual.classList.add('hidden');
+            }
+        }
+
+        // ==================== LOGIKA INPUT & EDIT PENJUALAN ====================
+        function hitungPreviewPenjualan() {
+            const jumlah = parseFloat(document.getElementById('jualJumlah').value) || 0;
+            const harga = parseFloat(document.getElementById('jualHargaSatuan').value) || 0;
+            const modalInput = document.getElementById('jualModalSatuan').value;
+            const modal = modalInput !== '' ? parseFloat(modalInput) : null;
+
+            const totalJual = jumlah * harga;
+            document.getElementById('previewTotalJual').textContent = formatRupiah(totalJual);
+
+            const boxLaba = document.getElementById('previewLabaBox');
+            if (modal !== null && jumlah > 0) {
+                const laba = totalJual - (jumlah * modal);
+                boxLaba.classList.remove('hidden');
+                const elLaba = document.getElementById('previewLabaJual');
+                elLaba.textContent = formatRupiah(laba);
+                elLaba.className = laba >= 0 ? 'text-lg font-bold text-emerald-700' : 'text-lg font-bold text-rose-600';
+            } else {
+                boxLaba.classList.add('hidden');
+            }
+        }
+
+        function simpanPenjualan(event) {
+            event.preventDefault();
+            const editId = document.getElementById('editIdPenjualan').value;
+            const tanggal = document.getElementById('jualTanggal').value;
+            const namaProduk = document.getElementById('jualNamaProduk').value.trim();
+            const jumlah = parseFloat(document.getElementById('jualJumlah').value);
+            const hargaSatuan = parseFloat(document.getElementById('jualHargaSatuan').value);
+            const modalSatuanRaw = document.getElementById('jualModalSatuan').value;
+            const modalSatuan = modalSatuanRaw !== '' ? parseFloat(modalSatuanRaw) : 0;
+
+            const totalNominal = jumlah * hargaSatuan;
+            const totalModalHPP = jumlah * modalSatuan;
+
+            if (editId) {
+                const index = daftarTransaksi.findIndex(t => t.id === editId);
+                if (index !== -1) {
+                    daftarTransaksi[index] = {
+                        ...daftarTransaksi[index],
+                        tanggal,
+                        nama: namaProduk,
+                        jumlah,
+                        hargaSatuan,
+                        modalSatuan,
+                        totalNominal,
+                        totalModalHPP
+                    };
+                }
+                tampilkanNotifikasi('Catatan penjualan berhasil diperbarui!');
+            } else {
+                const transaksiBaru = {
+                    id: 'TRX-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+                    tipe: 'penjualan',
+                    tanggal,
+                    nama: namaProduk,
+                    jumlah,
+                    hargaSatuan,
+                    modalSatuan,
+                    totalNominal,
+                    totalModalHPP,
+                    dibuatPada: Date.now()
+                };
+                daftarTransaksi.push(transaksiBaru);
+                tampilkanNotifikasi(`Penjualan "${namaProduk}" (${formatRupiah(totalNominal)}) tersimpan!`);
+            }
+
+            simpanDataKeStorage();
+            resetFormPenjualan();
+            perbaruiSemuaTampilan();
+        }
+
+        function resetFormPenjualan() {
+            document.getElementById('formPenjualan').reset();
+            document.getElementById('editIdPenjualan').value = '';
+            document.getElementById('jualTanggal').value = dapatkanTanggalHariIniISO();
+            document.getElementById('judulFormPenjualan').textContent = 'Catat Barang / Dagangan Terjual';
+            document.getElementById('btnBatalEditJual').classList.add('hidden');
+            hitungPreviewPenjualan();
+        }
+
+        // ==================== LOGIKA INPUT & EDIT PENGELUARAN ====================
+        function tampilkanKeteranganKategori() {
+            const kat = document.getElementById('keluarKategori').value;
+            const info = document.getElementById('infoKategoriKeluar');
+            if (kat === 'Belanja Barang Dagangan' || kat === 'Biaya Bahan Baku') {
+                info.innerHTML = `ℹ️ <strong>${kat}:</strong> Dihitung sebagai modal pokok barang/bahan baku usaha.`;
+            } else {
+                info.innerHTML = `ℹ️ <strong>${kat}:</strong> Dihitung sebagai biaya operasional rutin usaha.`;
+            }
+        }
+
+        function simpanPengeluaran(event) {
+            event.preventDefault();
+            const editId = document.getElementById('editIdPengeluaran').value;
+            const tanggal = document.getElementById('keluarTanggal').value;
+            const kategori = document.getElementById('keluarKategori').value;
+            const keterangan = document.getElementById('keluarKeterangan').value.trim();
+            const nominal = parseFloat(document.getElementById('keluarNominal').value);
+
+            if (editId) {
+                const index = daftarTransaksi.findIndex(t => t.id === editId);
+                if (index !== -1) {
+                    daftarTransaksi[index] = {
+                        ...daftarTransaksi[index],
+                        tanggal,
+                        kategori,
+                        nama: keterangan,
+                        totalNominal: nominal
+                    };
+                }
+                tampilkanNotifikasi('Catatan pengeluaran berhasil diperbarui!');
+            } else {
+                const transaksiBaru = {
+                    id: 'TRX-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+                    tipe: 'pengeluaran',
+                    tanggal,
+                    kategori,
+                    nama: keterangan,
+                    totalNominal: nominal,
+                    dibuatPada: Date.now()
+                };
+                daftarTransaksi.push(transaksiBaru);
+                tampilkanNotifikasi(`Pengeluaran "${keterangan}" (${formatRupiah(nominal)}) tersimpan!`);
+            }
+
+            simpanDataKeStorage();
+            resetFormPengeluaran();
+            perbaruiSemuaTampilan();
+        }
+
+        function resetFormPengeluaran() {
+            document.getElementById('formPengeluaran').reset();
+            document.getElementById('editIdPengeluaran').value = '';
+            document.getElementById('keluarTanggal').value = dapatkanTanggalHariIniISO();
+            document.getElementById('judulFormPengeluaran').textContent = 'Catat Belanja Barang & Biaya Usaha';
+            document.getElementById('btnBatalEditKeluar').classList.add('hidden');
+            tampilkanKeteranganKategori();
+        }
+
+        // ==================== EDIT & HAPUS TRANSAKSI ====================
+        function editTransaksi(id) {
+            const trx = daftarTransaksi.find(t => t.id === id);
+            if (!trx) return;
+
+            bukaTab('catat', trx.tipe);
+
+            if (trx.tipe === 'penjualan') {
+                document.getElementById('editIdPenjualan').value = trx.id;
+                document.getElementById('jualTanggal').value = trx.tanggal;
+                document.getElementById('jualNamaProduk').value = trx.nama;
+                document.getElementById('jualJumlah').value = trx.jumlah;
+                document.getElementById('jualHargaSatuan').value = trx.hargaSatuan;
+                document.getElementById('jualModalSatuan').value = trx.modalSatuan || '';
+                document.getElementById('judulFormPenjualan').textContent = '✏️ Ubah Catatan Penjualan';
+                document.getElementById('btnBatalEditJual').classList.remove('hidden');
+                hitungPreviewPenjualan();
+            } else {
+                document.getElementById('editIdPengeluaran').value = trx.id;
+                document.getElementById('keluarTanggal').value = trx.tanggal;
+                document.getElementById('keluarKategori').value = trx.kategori;
+                document.getElementById('keluarKeterangan').value = trx.nama;
+                document.getElementById('keluarNominal').value = trx.totalNominal;
+                document.getElementById('judulFormPengeluaran').textContent = '✏️ Ubah Catatan Pengeluaran';
+                document.getElementById('btnBatalEditKeluar').classList.remove('hidden');
+                tampilkanKeteranganKategori();
+            }
+        }
+
+        function hapusTransaksi(id) {
+            const trx = daftarTransaksi.find(t => t.id === id);
+            if (!trx) return;
+
+            bukaModalKonfirmasi(
+                'Hapus Catatan Ini?',
+                `Catatan "${trx.nama}" senilai ${formatRupiah(trx.totalNominal)} akan dihapus permanen.`,
+                () => {
+                    daftarTransaksi = daftarTransaksi.filter(t => t.id !== id);
+                    simpanDataKeStorage();
+                    perbaruiSemuaTampilan();
+                    tampilkanNotifikasi('Catatan berhasil dihapus.', 'hapus');
+                }
+            );
+        }
+
+        // ==================== KALKULASI KEUANGAN & DASHBOARD ====================
+        function hitungRingkasanKeuangan(transaksiList) {
+            let totalOmzet = 0;
+            let totalHPPDariJual = 0;
+            let totalBelanjaBarang = 0;
+            let totalBiayaOperasional = 0;
+
+            transaksiList.forEach(t => {
+                if (t.tipe === 'penjualan') {
+                    totalOmzet += Number(t.totalNominal) || 0;
+                    totalHPPDariJual += Number(t.totalModalHPP) || 0;
+                } else if (t.tipe === 'pengeluaran') {
+                    const nom = Number(t.totalNominal) || 0;
+                    if (t.kategori === 'Belanja Barang Dagangan' || t.kategori === 'Biaya Bahan Baku') {
+                        totalBelanjaBarang += nom;
+                    } else {
+                        totalBiayaOperasional += nom;
+                    }
+                }
+            });
+
+            // Gabungkan HPP per produk (jika diisi) dengan belanja kulakan/bahan baku
+            const totalModalPokok = totalHPPDariJual + totalBelanjaBarang;
+            const keuntunganBersih = totalOmzet - totalModalPokok - totalBiayaOperasional;
+            const totalSemuaPengeluaranKas = totalBelanjaBarang + totalBiayaOperasional;
+
+            return {
+                totalOmzet,
+                totalModalPokok,
+                totalBiayaOperasional,
+                keuntunganBersih,
+                totalSemuaPengeluaranKas
+            };
+        }
+
+        function perbaruiDashboard() {
+            const hariIni = dapatkanTanggalHariIniISO();
+            document.getElementById('labelHariIni').textContent = formatTanggalIndo(hariIni);
+
+            // Filter khusus hari ini
+            const transaksiHariIni = daftarTransaksi.filter(t => t.tanggal === hariIni);
+            const ringkasanHariIni = hitungRingkasanKeuangan(transaksiHariIni);
+
+            // Ringkasan keseluruhan
+            const ringkasanSemua = hitungRingkasanKeuangan(daftarTransaksi);
+            const modalAwal = Number(profilUsaha.modalAwal) || 0;
+            const saldoKas = modalAwal + ringkasanSemua.totalOmzet - ringkasanSemua.totalSemuaPengeluaranKas;
+
+            // Tampilkan angka ke kartu Dashboard
+            document.getElementById('dashOmzetHariIni').textContent = formatRupiah(ringkasanHariIni.totalOmzet);
+            
+            const elLaba = document.getElementById('dashKeuntunganBersih');
+            elLaba.textContent = formatRupiah(ringkasanSemua.keuntunganBersih);
+            elLaba.className = ringkasanSemua.keuntunganBersih >= 0 
+                ? 'text-2xl font-extrabold text-emerald-600 mt-1' 
+                : 'text-2xl font-extrabold text-rose-600 mt-1';
+
+            document.getElementById('dashSaldoKas').textContent = formatRupiah(saldoKas);
+            document.getElementById('dashTotalOmzet').textContent = formatRupiah(ringkasanSemua.totalOmzet);
+            document.getElementById('dashTotalPengeluaran').textContent = formatRupiah(ringkasanSemua.totalSemuaPengeluaranKas);
+            document.getElementById('dashModalAwal').textContent = formatRupiah(modalAwal);
+
+            // Rincian Cara Hitung Keuntungan
+            document.getElementById('rincianOmzet').textContent = formatRupiah(ringkasanSemua.totalOmzet);
+            document.getElementById('rincianHPP').textContent = '- ' + formatRupiah(ringkasanSemua.totalModalPokok);
+            document.getElementById('rincianOperasional').textContent = '- ' + formatRupiah(ringkasanSemua.totalBiayaOperasional);
+            document.getElementById('rincianLaba').textContent = formatRupiah(ringkasanSemua.keuntunganBersih);
+
+            const elPesan = document.getElementById('pesanStatusKeuntungan');
+            if (daftarTransaksi.length === 0) {
+                elPesan.textContent = 'Belum ada transaksi. Klik "+ Catat Penjualan" atau klik "✨ Isi Data Contoh" di kanan atas untuk simulasi.';
+            } else if (ringkasanSemua.keuntunganBersih > 0) {
+                elPesan.textContent = `🎉 Selamat! Usaha Anda mencatat keuntungan bersih sebesar ${formatRupiah(ringkasanSemua.keuntunganBersih)}. Terus pertahankan!`;
+            } else if (ringkasanSemua.keuntunganBersih < 0) {
+                elPesan.textContent = `📌 Saat ini pengeluaran/belanja modal masih lebih besar ${formatRupiah(Math.abs(ringkasanSemua.keuntunganBersih))} dari omzet terjual (wajar jika baru kulakan stok barang).`;
+            } else {
+                elPesan.textContent = '⚖️ Pemasukan dan pengeluaran saat ini impas (balik modal).';
+            }
+
+            renderGrafik7Hari();
+        }
+
+        // ==================== GRAFIK CHART.JS 7 HARI TERAKHIR ====================
+        function renderGrafik7Hari() {
+            const ctx = document.getElementById('grafikKeuntungan').getContext('2d');
+            const labels = [];
+            const dataOmzet = [];
+            const dataUntung = [];
+
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                const offset = d.getTimezoneOffset();
+                const localDate = new Date(d.getTime() - (offset * 60 * 1000));
+                const iso = localDate.toISOString().split('T')[0];
+
+                labels.push(formatTanggalIndo(iso));
+                const trxHari = daftarTransaksi.filter(t => t.tanggal === iso);
+                const hasil = hitungRingkasanKeuangan(trxHari);
+                dataOmzet.push(hasil.totalOmzet);
+                dataUntung.push(hasil.keuntunganBersih);
+            }
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Omzet Penjualan (Rp)',
+                            data: dataOmzet,
+                            backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                            borderColor: 'rgb(5, 150, 105)',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Keuntungan Bersih (Rp)',
+                            data: dataUntung,
+                            backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                            borderColor: 'rgb(37, 99, 235)',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { font: { family: 'Inter', size: 12, weight: '600' } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + formatRupiah(context.raw);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    if (value >= 1000000) return 'Rp ' + (value / 1000000) + ' Jt';
+                                    if (value >= 1000) return 'Rp ' + (value / 1000) + ' Rb';
+                                    return 'Rp ' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== RENDER RIWAYAT TRANSAKSI ====================
+        function renderRiwayat() {
+            const container = document.getElementById('daftarRiwayatContainer');
+            const filterJenis = document.getElementById('filterJenisRiwayat').value;
+            const kataKunci = document.getElementById('cariRiwayat').value.toLowerCase().trim();
+
+            // Urutkan dari tanggal terbaru
+            let hasilFilter = [...daftarTransaksi].sort((a, b) => {
+                if (b.tanggal !== a.tanggal) return b.tanggal.localeCompare(a.tanggal);
+                return (b.dibuatPada || 0) - (a.dibuatPada || 0);
+            });
+
+            if (filterJenis !== 'semua') {
+                hasilFilter = hasilFilter.filter(t => t.tipe === filterJenis);
+            }
+
+            if (kataKunci) {
+                hasilFilter = hasilFilter.filter(t => 
+                    t.nama.toLowerCase().includes(kataKunci) || 
+                    (t.kategori && t.kategori.toLowerCase().includes(kataKunci))
+                );
+            }
+
+            if (hasilFilter.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 px-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+                        <div class="text-4xl mb-2">📭</div>
+                        <p class="font-bold text-slate-700">Belum ada catatan transaksi ditemukan</p>
+                        <p class="text-xs text-slate-500 mt-1">Mulai catat penjualan atau belanja usaha Anda sekarang.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = hasilFilter.map(trx => {
+                const isJual = trx.tipe === 'penjualan';
+                const badgeClass = isJual 
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200' 
+                    : 'bg-amber-100 text-amber-800 border-amber-200';
+                const labelTipe = isJual ? '💰 Penjualan' : `🛒 ${trx.kategori || 'Pengeluaran'}`;
+                const detailSub = isJual 
+                    ? `${trx.jumlah} × ${formatRupiah(trx.hargaSatuan)}${trx.modalSatuan > 0 ? ` (Modal: ${formatRupiah(trx.modalSatuan)}/pcs)` : ''}`
+                    : 'Uang keluar untuk operasional / kulakan';
+                const warnaNominal = isJual ? 'text-emerald-700' : 'text-amber-700';
+                const tanda = isJual ? '+' : '-';
+
+                return `
+                    <div class="p-4 rounded-xl border border-slate-200 hover:border-slate-300 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${formatTanggalIndo(trx.tanggal)}</span>
+                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-md border ${badgeClass}">${labelTipe}</span>
+                            </div>
+                            <h4 class="font-bold text-slate-800 text-base">${trx.nama}</h4>
+                            <p class="text-xs text-slate-500">${detailSub}</p>
+                        </div>
+
+                        <div class="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                            <span class="text-lg font-extrabold ${warnaNominal}">${tanda} ${formatRupiah(trx.totalNominal)}</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="editTransaksi('${trx.id}')" class="p-2 bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 rounded-lg text-xs font-bold transition" title="Ubah Catatan">
+                                    ✏️ Ubah
+                                </button>
+                                <button type="button" onclick="hapusTransaksi('${trx.id}')" class="p-2 bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 rounded-lg text-xs font-bold transition" title="Hapus Catatan">
+                                    🗑️
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== LAPORAN PERIODE, CETAK PDF & EKSPOR CSV ====================
+        function ubahPeriodeLaporan(periode) {
+            periodeLaporanAktif = periode;
+            document.querySelectorAll('.btn-periode').forEach(btn => {
+                btn.className = btn.id === 'btnLap-semua'
+                    ? 'btn-periode col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl font-bold text-sm border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    : 'btn-periode py-2.5 px-3 rounded-xl font-bold text-sm border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+            });
+
+            const btnAktif = document.getElementById(`btnLap-${periode}`);
+            if (btnAktif) {
+                btnAktif.className = periode === 'semua'
+                    ? 'btn-periode col-span-2 sm:col-span-1 py-2.5 px-3 rounded-xl font-bold text-sm border transition bg-emerald-600 text-white border-emerald-600'
+                    : 'btn-periode py-2.5 px-3 rounded-xl font-bold text-sm border transition bg-emerald-600 text-white border-emerald-600';
+            }
+
+            renderLaporan();
+        }
+
+        function dapatkanTransaksiSesuaiPeriode() {
+            const hariIni = dapatkanTanggalHariIniISO();
+            const now = new Date();
+
+            if (periodeLaporanAktif === 'harian') {
+                return {
+                    judul: 'Laporan Keuangan Harian (Hari Ini)',
+                    rentang: formatTanggalIndo(hariIni),
+                    data: daftarTransaksi.filter(t => t.tanggal === hariIni)
+                };
+            } else if (periodeLaporanAktif === 'mingguan') {
+                const tujuhHariLalu = new Date();
+                tujuhHariLalu.setDate(now.getDate() - 6);
+                const offset = tujuhHariLalu.getTimezoneOffset();
+                const batasISO = new Date(tujuhHariLalu.getTime() - (offset * 60 * 1000)).toISOString().split('T')[0];
+
+                return {
+                    judul: 'Laporan Keuangan Mingguan (7 Hari Terakhir)',
+                    rentang: `${formatTanggalIndo(batasISO)} - ${formatTanggalIndo(hariIni)}`,
+                    data: daftarTransaksi.filter(t => t.tanggal >= batasISO && t.tanggal <= hariIni)
+                };
+            } else if (periodeLaporanAktif === 'bulanan') {
+                const prefixBulan = hariIni.substring(0, 7); // YYYY-MM
+                return {
+                    judul: 'Laporan Keuangan Bulanan (Bulan Ini)',
+                    rentang: `Bulan ${prefixBulan}`,
+                    data: daftarTransaksi.filter(t => t.tanggal.startsWith(prefixBulan))
+                };
+            } else if (periodeLaporanAktif === 'tahunan') {
+                const prefixTahun = hariIni.substring(0, 4); // YYYY
+                return {
+                    judul: 'Laporan Keuangan Tahunan (Tahun Ini)',
+                    rentang: `Tahun ${prefixTahun}`,
+                    data: daftarTransaksi.filter(t => t.tanggal.startsWith(prefixTahun))
+                };
+            } else {
+                return {
+                    judul: 'Laporan Keuangan Keseluruhan (Semua Waktu)',
+                    rentang: 'Seluruh catatan tersimpan',
+                    data: [...daftarTransaksi]
+                };
+            }
+        }
+
+        function renderLaporan() {
+            const { judul, rentang, data } = dapatkanTransaksiSesuaiPeriode();
+            document.getElementById('judulPeriodeLaporan').textContent = judul;
+            document.getElementById('rentangTanggalLaporan').textContent = rentang;
+
+            const ringkasan = hitungRingkasanKeuangan(data);
+            document.getElementById('lapOmzet').textContent = formatRupiah(ringkasan.totalOmzet);
+            document.getElementById('lapModalBarang').textContent = formatRupiah(ringkasan.totalModalPokok);
+            document.getElementById('lapOperasional').textContent = formatRupiah(ringkasan.totalBiayaOperasional);
+            
+            const elLapLaba = document.getElementById('lapLabaBersih');
+            elLapLaba.textContent = formatRupiah(ringkasan.keuntunganBersih);
+            elLapLaba.className = ringkasan.keuntunganBersih >= 0 
+                ? 'text-xl font-extrabold text-emerald-700' 
+                : 'text-xl font-extrabold text-rose-700';
+
+            const tbody = document.getElementById('tabelLaporanBody');
+            const dataUrut = [...data].sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+
+            if (dataUrut.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-8 px-4 text-center text-slate-500">
+                            Tidak ada catatan transaksi pada periode ini.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = dataUrut.map(t => {
+                    const isJual = t.tipe === 'penjualan';
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-2.5 px-4 whitespace-nowrap">${formatTanggalIndo(t.tanggal)}</td>
+                            <td class="py-2.5 px-4">${isJual ? 'Penjualan' : t.kategori}</td>
+                            <td class="py-2.5 px-4 font-medium text-slate-800">
+                                ${t.nama} ${isJual ? `<span class="text-xs text-slate-500">(${t.jumlah} × ${formatRupiah(t.hargaSatuan)})</span>` : ''}
+                            </td>
+                            <td class="py-2.5 px-4 text-right font-semibold text-emerald-700">${isJual ? formatRupiah(t.totalNominal) : '-'}</td>
+                            <td class="py-2.5 px-4 text-right font-semibold text-amber-700">${!isJual ? formatRupiah(t.totalNominal) : '-'}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('tabelTotalMasuk').textContent = formatRupiah(ringkasan.totalOmzet);
+            document.getElementById('tabelTotalKeluar').textContent = formatRupiah(ringkasan.totalSemuaPengeluaranKas);
+        }
+
+        function cetakLaporan() {
+            document.getElementById('printNamaUsaha').textContent = (profilUsaha.namaUsaha || 'LAPORAN KEUANGAN USAHA').toUpperCase();
+            document.getElementById('printDetailUsaha').textContent = `Pemilik: ${profilUsaha.pemilik || '-'} | Jenis Usaha: ${profilUsaha.jenisUsaha || '-'}`;
+            document.getElementById('printTanggalCetak').textContent = `Dicetak pada: ${formatTanggalIndo(dapatkanTanggalHariIniISO())} | ${document.getElementById('judulPeriodeLaporan').textContent}`;
+            window.print();
+        }
+
+        function unduhCSV() {
+            const { judul, data } = dapatkanTransaksiSesuaiPeriode();
+            if (data.length === 0) {
+                tampilkanNotifikasi('Tidak ada data transaksi pada periode ini untuk diunduh.', 'peringatan');
+                return;
+            }
+
+            const barisCSV = [
+                ['Tanggal', 'Tipe Transaksi', 'Kategori', 'Nama Barang / Keterangan', 'Jumlah', 'Harga Satuan', 'Uang Masuk (Rp)', 'Uang Keluar (Rp)']
+            ];
+
+            data.forEach(t => {
+                const isJual = t.tipe === 'penjualan';
+                barisCSV.push([
+                    t.tanggal,
+                    isJual ? 'Penjualan' : 'Pengeluaran',
+                    isJual ? 'Penjualan Produk' : (t.kategori || 'Pengeluaran'),
+                    `"${(t.nama || '').replace(/"/g, '""')}"`,
+                    isJual ? t.jumlah : 1,
+                    isJual ? t.hargaSatuan : t.totalNominal,
+                    isJual ? t.totalNominal : 0,
+                    !isJual ? t.totalNominal : 0
+                ]);
+            });
+
+            const kontenCSV = '\uFEFF' + barisCSV.map(e => e.join(',')).join('\n');
+            const blob = new Blob([kontenCSV], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Laporan_${profilUsaha.namaUsaha.replace(/\s+/g, '_')}_${periodeLaporanAktif}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            tampilkanNotifikasi(`File Excel (CSV) untuk ${judul} berhasil diunduh!`);
+        }
+
+        // ==================== PENGATURAN PROFIL & DATA CONTOH ====================
+        function isiFormProfil() {
+            document.getElementById('profilNamaUsaha').value = profilUsaha.namaUsaha || '';
+            document.getElementById('profilPemilik').value = profilUsaha.pemilik || '';
+            document.getElementById('profilJenisUsaha').value = profilUsaha.jenisUsaha || '';
+            document.getElementById('profilModalAwal').value = profilUsaha.modalAwal || 0;
+        }
+
+        function perbaruiHeaderUsaha() {
+            document.getElementById('headerNamaUsaha').textContent = profilUsaha.namaUsaha || 'Kalkulator UMKM untuk Rakyat';
+            document.getElementById('headerPemilikUsaha').textContent = `${profilUsaha.pemilik || 'Pelaku UMKM'} • ${profilUsaha.jenisUsaha || 'Catatan Keuangan'}`;
+        }
+
+        function simpanProfilUsaha(event) {
+            event.preventDefault();
+            profilUsaha.namaUsaha = document.getElementById('profilNamaUsaha').value.trim() || 'Kalkulator UMKM untuk Rakyat';
+            profilUsaha.pemilik = document.getElementById('profilPemilik').value.trim() || 'Pelaku UMKM';
+            profilUsaha.jenisUsaha = document.getElementById('profilJenisUsaha').value.trim() || 'Usaha Mandiri';
+            profilUsaha.modalAwal = parseFloat(document.getElementById('profilModalAwal').value) || 0;
+
+            simpanDataKeStorage();
+            perbaruiSemuaTampilan();
+            tampilkanNotifikasi('Pengaturan identitas & modal usaha berhasil disimpan!');
+            bukaTab('dashboard');
+        }
+
+        function muatDataContoh() {
+            bukaModalKonfirmasi(
+                'Isi Data Simulasi Contoh?',
+                'PERHATIAN: Memuat data contoh akan MENGGANTI data yang sedang ada di perangkat ini. Pastikan Anda sudah mencadangkan data asli terlebih dahulu.',
+                () => {
+                    const tgl = (mundurHari) => {
+                        const d = new Date();
+                        d.setDate(d.getDate() - mundurHari);
+                        const offset = d.getTimezoneOffset();
+                        return new Date(d.getTime() - (offset * 60 * 1000)).toISOString().split('T')[0];
+                    };
+
+                    profilUsaha = {
+                        namaUsaha: 'Warung Berkah Rakyat',
+                        pemilik: 'Ibu Siti Aminah',
+                        jenisUsaha: 'Warung Sembako & Gorengan',
+                        modalAwal: 1500000
+                    };
+
+                    daftarTransaksi = [
+                        { id: 'SIM-1', tipe: 'pengeluaran', tanggal: tgl(4), kategori: 'Belanja Barang Dagangan', nama: 'Kulakan Beras, Gula & Minyak Goreng', totalNominal: 650000, dibuatPada: 1 },
+                        { id: 'SIM-2', tipe: 'penjualan', tanggal: tgl(4), nama: 'Beras 5kg & Sembako Harian', jumlah: 12, hargaSatuan: 68000, modalSatuan: 0, totalNominal: 816000, totalModalHPP: 0, dibuatPada: 2 },
+                        { id: 'SIM-3', tipe: 'pengeluaran', tanggal: tgl(3), kategori: 'Biaya Bahan Baku', nama: 'Tepung Terigu, Tahu, Tempe & Minyak', totalNominal: 120000, dibuatPada: 3 },
+                        { id: 'SIM-4', tipe: 'penjualan', tanggal: tgl(3), nama: 'Aneka Gorengan & Es Teh', jumlah: 95, hargaSatuan: 2500, modalSatuan: 0, totalNominal: 237500, totalModalHPP: 0, dibuatPada: 4 },
+                        { id: 'SIM-5', tipe: 'pengeluaran', tanggal: tgl(2), kategori: 'Biaya Listrik & Air', nama: 'Token Listrik & Gas Elpiji 3kg', totalNominal: 75000, dibuatPada: 5 },
+                        { id: 'SIM-6', tipe: 'penjualan', tanggal: tgl(2), nama: 'Paket Sembako & Gorengan Sore', jumlah: 40, hargaSatuan: 12000, modalSatuan: 7500, totalNominal: 480000, totalModalHPP: 300000, dibuatPada: 6 },
+                        { id: 'SIM-7', tipe: 'penjualan', tanggal: tgl(1), nama: 'Telur Ayam & Mie Instan Dus', jumlah: 18, hargaSatuan: 32000, modalSatuan: 25000, totalNominal: 576000, totalModalHPP: 450000, dibuatPada: 7 },
+                        { id: 'SIM-8', tipe: 'pengeluaran', tanggal: tgl(0), kategori: 'Biaya Operasional Lainnya', nama: 'Plastik Kemasan & Bensin Motor', totalNominal: 35000, dibuatPada: 8 },
+                        { id: 'SIM-9', tipe: 'penjualan', tanggal: tgl(0), nama: 'Gorengan Pagi & Kopi Seduh', jumlah: 60, hargaSatuan: 3000, modalSatuan: 1400, totalNominal: 180000, totalModalHPP: 84000, dibuatPada: 9 }
+                    ];
+
+                    simpanDataKeStorage();
+                    perbaruiSemuaTampilan();
+                    tampilkanNotifikasi('Data simulasi contoh berhasil dimuat!');
+                    bukaTab('dashboard');
+                },
+                'bg-emerald-600 hover:bg-emerald-700'
+            );
+        }
+
+        // ==================== BACKUP & RESTORE DATA (JSON) ====================
+        function unduhBackupJSON() {
+            const payload = {
+                versi: '1.0',
+                dicadangkanPada: new Date().toISOString(),
+                profilUsaha,
+                daftarTransaksi
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const namaFileUsaha = (profilUsaha.namaUsaha || 'UMKM').replace(/[^a-zA-Z0-9]/g, '_');
+            link.href = url;
+            link.download = `Backup_${namaFileUsaha}_${dapatkanTanggalHariIniISO()}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            tampilkanNotifikasi('Cadangan data (.json) berhasil diunduh! Simpan file ini di tempat aman.');
+        }
+
+        function pulihkanBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!data || !data.profilUsaha || !Array.isArray(data.daftarTransaksi)) {
+                        tampilkanNotifikasi('File cadangan tidak valid atau format tidak sesuai.', 'peringatan');
+                        event.target.value = '';
+                        return;
+                    }
+
+                    bukaModalKonfirmasi(
+                        'Pulihkan Data dari Cadangan?',
+                        `Ditemukan ${data.daftarTransaksi.length} catatan transaksi milik "${data.profilUsaha.namaUsaha || 'Usaha'}". Data saat ini akan diganti dengan data cadangan tersebut.`,
+                        () => {
+                            profilUsaha = { ...profilUsaha, ...data.profilUsaha };
+                            daftarTransaksi = data.daftarTransaksi;
+                            simpanDataKeStorage();
+                            perbaruiSemuaTampilan();
+                            isiFormProfil();
+                            tampilkanNotifikasi('Data berhasil dipulihkan dari file cadangan!');
+                            bukaTab('dashboard');
+                        },
+                        'bg-blue-600 hover:bg-blue-700'
+                    );
+                } catch (err) {
+                    console.error('Gagal membaca file backup:', err);
+                    tampilkanNotifikasi('Gagal membaca file JSON. Pastikan file tidak rusak.', 'peringatan');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function konfirmasiResetSemuaData() {
+            bukaModalKonfirmasi(
+                'Hapus Semua Data & Mulai Dari Nol?',
+                'Seluruh catatan penjualan, pengeluaran, dan modal awal akan dihapus permanen dari browser ini.',
+                () => {
+                    localStorage.removeItem(STORAGE_KEY_PROFIL);
+                    localStorage.removeItem(STORAGE_KEY_TRANSAKSI);
+                    profilUsaha = {
+                        namaUsaha: 'Kalkulator UMKM untuk Rakyat',
+                        pemilik: 'Pelaku UMKM Mandiri',
+                        jenisUsaha: 'Usaha Dagang / Jasa',
+                        modalAwal: 0
+                    };
+                    daftarTransaksi = [];
+                    perbaruiSemuaTampilan();
+                    isiFormProfil();
+                    tampilkanNotifikasi('Semua data berhasil dibersihkan. Silakan mulai mencatat dari nol!', 'hapus');
+                    bukaTab('dashboard');
+                }
+            );
+        }
+
+        // ==================== INISIALISASI APLIKASI ====================
+        function perbaruiSemuaTampilan() {
+            perbaruiHeaderUsaha();
+            perbaruiDashboard();
+            renderRiwayat();
+            renderLaporan();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            muatDataDariStorage();
+            resetFormPenjualan();
+            resetFormPengeluaran();
+            perbaruiSemuaTampilan();
+        });
+    </script>
+</body>
+</html>
